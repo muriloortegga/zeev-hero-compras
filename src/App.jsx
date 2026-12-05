@@ -16,7 +16,14 @@ function FlowCard() {
   const [stage, setStage] = useState(0) // 0..3 (3 = aprovada)
   const timers = useRef([])
 
+  // ?etapa=0..3 congela o card num estado (usado para documentar a interação)
+  const frozen = new URLSearchParams(window.location.search).get('etapa')
+
   const play = () => {
+    if (frozen !== null) {
+      setStage(Math.max(0, Math.min(3, Number(frozen) || 0)))
+      return
+    }
     timers.current.forEach(clearTimeout)
     setStage(0)
     timers.current = [900, 1900, 2900].map((ms, i) => setTimeout(() => setStage(i + 1), ms + 400))
