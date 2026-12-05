@@ -20,14 +20,38 @@ function FlowCard() {
   const frozen = params.get('etapa')
   const [stage, setStage] = useState(frozen !== null ? Math.max(0, Math.min(3, Number(frozen) || 0)) : 0)
 
-  // cada etapa se revela ao passar o mouse, tocar ou focar nela; o progresso não volta
+  const timers = useRef([])
+  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  useEffect(() => clearTimers, [])
+
+  // cada etapa se revela ao passar o mouse, tocar ou focar nela
+  // ao sair (ou 2,5 s após o último toque), espera e desfaz etapa por etapa até o início
+  const rewind = (delay) => {
+    if (frozen !== null) return
+    clearTimers()
+    timers.current = [0, 1, 2].map((k) =>
+      setTimeout(() => setStage((s) => Math.max(0, s - 1)), delay + k * 260),
+    )
+  }
+
+  const pointer = useRef('mouse')
   const reveal = (i) => {
     if (frozen !== null) return
+    clearTimers()
     setStage((s) => Math.max(s, i + 1))
+    if (pointer.current !== 'mouse') rewind(2500) // toque: não existe "tirar o mouse"
   }
 
   return (
-    <div className="flow-card" role="group" aria-label="Fluxo de compra: passe o mouse em cada etapa">
+    <div
+      className="flow-card"
+      role="group"
+      aria-label="Fluxo de compra: passe o mouse em cada etapa"
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') rewind(1500) }}
+      onPointerDown={(e) => { pointer.current = e.pointerType }}
+      onPointerMove={(e) => { if (e.pointerType === 'mouse') pointer.current = 'mouse' }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) rewind(1500) }}
+    >
       <div className="flow-card__head">
         <span className="flow-card__title">Requisição de compra</span>
         <span className={`pill ${stage === 3 ? 'pill--ok' : ''}`} aria-live="polite">{STATUS[stage]}</span>
