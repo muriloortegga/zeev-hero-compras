@@ -16,44 +16,44 @@ function Icon({ name, size = 24 }) {
 }
 
 function FlowCard() {
-  const [stage, setStage] = useState(0) // 0..3 (3 = aprovada)
-  const timers = useRef([])
   // ?etapa=0..3 congela o card num estado (usado para documentar a interação)
   const frozen = params.get('etapa')
+  const [stage, setStage] = useState(frozen !== null ? Math.max(0, Math.min(3, Number(frozen) || 0)) : 0)
 
-  const play = () => {
-    if (frozen !== null) {
-      setStage(Math.max(0, Math.min(3, Number(frozen) || 0)))
-      return
-    }
-    timers.current.forEach(clearTimeout)
-    setStage(0)
-    timers.current = [900, 1900, 2900].map((ms, i) => setTimeout(() => setStage(i + 1), ms + 400))
+  // cada etapa se revela ao passar o mouse, tocar ou focar nela; o progresso não volta
+  const reveal = (i) => {
+    if (frozen !== null) return
+    setStage((s) => Math.max(s, i + 1))
   }
-  useEffect(() => {
-    play()
-    return () => timers.current.forEach(clearTimeout)
-  }, [])
 
   return (
-    <div className="flow-card" onMouseEnter={stage === 3 ? play : undefined} onClick={play} role="img"
-      aria-label="Fluxo de compra: Pedido, Cotação e Aprovação concluídos">
+    <div className="flow-card" role="group" aria-label="Fluxo de compra: passe o mouse em cada etapa">
       <div className="flow-card__head">
         <span className="flow-card__title">Requisição de compra</span>
-        <span className={`pill ${stage === 3 ? 'pill--ok' : ''}`}>{STATUS[stage]}</span>
+        <span className={`pill ${stage === 3 ? 'pill--ok' : ''}`} aria-live="polite">{STATUS[stage]}</span>
       </div>
       <div className="flow-steps">
         {STEPS.map((label, i) => {
           const done = stage > i
           const last = i === STEPS.length - 1
+          const next = stage === i
           return (
-            <div key={label} className="flow-step">
-              {i > 0 && <span className="flow-line"><span className={`flow-line__fill ${stage >= i ? 'is-on' : ''}`} /></span>}
-              <span className={`node ${done ? 'is-done' : ''} ${done && last ? 'is-final' : ''} ${stage === i ? 'is-active' : ''}`}>
+            <button
+              type="button"
+              key={label}
+              className="flow-step"
+              onMouseEnter={() => reveal(i)}
+              onFocus={() => reveal(i)}
+              onClick={() => reveal(i)}
+              aria-pressed={done}
+              aria-label={`${label}${done ? ', concluída' : ''}`}
+            >
+              {i > 0 && <span className="flow-line" aria-hidden="true"><span className={`flow-line__fill ${stage >= i ? 'is-on' : ''}`} /></span>}
+              <span className={`node ${done ? 'is-done' : ''} ${done && last ? 'is-final' : ''} ${next ? 'is-next' : ''}`}>
                 <Icon name={STEP_ICONS[i]} />
               </span>
               <span className={`flow-step__label ${last ? 'is-strong' : ''}`}>{label}</span>
-            </div>
+            </button>
           )
         })}
       </div>
