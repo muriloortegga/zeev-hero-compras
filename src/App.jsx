@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import FluidKangaroo from './FluidKangaroo.jsx'
+import Logo from './Logo.jsx'
 
 const STEPS = ['Pedido', 'Cotação', 'Aprovação']
 const STATUS = ['Novo pedido', 'Em cotação', 'Em aprovação', 'Aprovada']
+const params = new URLSearchParams(window.location.search)
 
 function Check() {
   return (
@@ -15,9 +16,8 @@ function Check() {
 function FlowCard() {
   const [stage, setStage] = useState(0) // 0..3 (3 = aprovada)
   const timers = useRef([])
-
   // ?etapa=0..3 congela o card num estado (usado para documentar a interação)
-  const frozen = new URLSearchParams(window.location.search).get('etapa')
+  const frozen = params.get('etapa')
 
   const play = () => {
     if (frozen !== null) {
@@ -59,10 +59,30 @@ function FlowCard() {
   )
 }
 
+function readTheme() {
+  const q = params.get('tema')
+  if (q === 'claro' || q === 'escuro') return q
+  try {
+    const s = localStorage.getItem('zeev-hero-tema')
+    if (s === 'claro' || s === 'escuro') return s
+  } catch { /* sem storage */ }
+  return 'escuro'
+}
+
 export default function App() {
   const heroRef = useRef(null)
+  const [theme, setTheme] = useState(readTheme)
 
-  // profundidade: o visual se desloca levemente com o ponteiro
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'claro' ? '#EDEEE5' : '#101D15')
+    try { localStorage.setItem('zeev-hero-tema', theme) } catch { /* sem storage */ }
+    const url = new URL(window.location.href)
+    url.searchParams.set('tema', theme)
+    window.history.replaceState(null, '', url)
+  }, [theme])
+
+  // profundidade: canguru, foto e card se deslocam com o ponteiro, cada um num ritmo
   useEffect(() => {
     const el = heroRef.current
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -73,6 +93,7 @@ export default function App() {
       tgt.x = e.clientX / window.innerWidth - 0.5
       tgt.y = e.clientY / window.innerHeight - 0.5
     }
+    const onLeave = () => { tgt.x = 0; tgt.y = 0 }
     const tick = () => {
       cur.x += (tgt.x - cur.x) * 0.06
       cur.y += (tgt.y - cur.y) * 0.06
@@ -81,19 +102,38 @@ export default function App() {
       raf = requestAnimationFrame(tick)
     }
     window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('pointerleave', onLeave)
     raf = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerleave', onLeave)
     }
   }, [])
 
   return (
     <main className="hero" ref={heroRef}>
-      <FluidKangaroo />
+      <div className="kangaroo" aria-hidden="true">
+        <div className="kangaroo__float">
+          <img
+            src="/assets/canguru.webp"
+            srcSet="/assets/canguru-sm.webp 1100w, /assets/canguru.webp 1951w"
+            sizes="(max-width: 899px) 230vw, 130vh"
+            alt=""
+            width="1951"
+            height="1469"
+            decoding="async"
+            fetchPriority="high"
+          />
+        </div>
+      </div>
 
       <header className="topbar">
-        <img src="/assets/logo-zeev-white.svg" alt="Zeev" className="logo" width="112" height="28" />
+        <Logo className="logo" />
+        <div className="theme-switch" role="group" aria-label="Tema da página">
+          <button type="button" aria-pressed={theme === 'escuro'} onClick={() => setTheme('escuro')}>Escuro</button>
+          <button type="button" aria-pressed={theme === 'claro'} onClick={() => setTheme('claro')}>Claro</button>
+        </div>
       </header>
 
       <section className="hero__grid">
@@ -113,7 +153,7 @@ export default function App() {
 
         <div className="hero__visual">
           <figure className="photo">
-            <img src="/assets/decisor.webp" alt="Executivo analisando um fluxo de aprovação em dois monitores" width="680" height="844" />
+            <img src="/assets/decisor.webp" alt="Executivo analisando um fluxo de aprovação em dois monitores" width="1200" height="1490" />
           </figure>
           <FlowCard />
         </div>
