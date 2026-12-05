@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo.jsx'
+import { ICONS } from './icons.js'
 
 const STEPS = ['Pedido', 'Cotação', 'Aprovação']
+const STEP_ICONS = ['FileText', 'MagnifyingGlass', 'CheckCircle']
 const STATUS = ['Novo pedido', 'Em cotação', 'Em aprovação', 'Aprovada']
 const params = new URLSearchParams(window.location.search)
 
-function Check() {
+function Icon({ name, size = 24 }) {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      {ICONS[name].map((d, i) => <path key={i} d={d} fill="currentColor" />)}
     </svg>
   )
 }
@@ -48,7 +50,7 @@ function FlowCard() {
             <div key={label} className="flow-step">
               {i > 0 && <span className="flow-line"><span className={`flow-line__fill ${stage >= i ? 'is-on' : ''}`} /></span>}
               <span className={`node ${done ? 'is-done' : ''} ${done && last ? 'is-final' : ''} ${stage === i ? 'is-active' : ''}`}>
-                <Check />
+                <Icon name={STEP_ICONS[i]} />
               </span>
               <span className={`flow-step__label ${last ? 'is-strong' : ''}`}>{label}</span>
             </div>
